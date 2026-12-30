@@ -9,6 +9,7 @@ from typing import Optional
 from datetime import datetime
 import pytz
 import schedule
+from market_calendar import is_trading_day
 from pipeline import CNBCPipeline
 from telegram_bot import TelegramNotifier, TelegramCommandBot
 
@@ -53,9 +54,9 @@ SCHEDULE_JOBS = [
 
 
 def is_market_day() -> bool:
-    """Checks if today is a weekday (Monday = 0 to Friday = 4) in IST."""
+    """True on NSE trading days in IST: Mon-Fri and not an NSE trading holiday."""
     now_ist = datetime.now(IST)
-    return now_ist.weekday() < 5  # Mon-Fri
+    return is_trading_day(now_ist.date())
 
 
 def execute_job(pipeline: CNBCPipeline, job_config: dict):
@@ -64,7 +65,7 @@ def execute_job(pipeline: CNBCPipeline, job_config: dict):
     """
     now_ist = datetime.now(IST)
     if not is_market_day():
-        logger.info(f"Skipping job {job_config['segment_name']}: Weekend ({now_ist.strftime('%A')}).")
+        logger.info(f"Skipping job {job_config['segment_name']}: not a trading day ({now_ist.strftime('%A %d %b')}, weekend or NSE holiday).")
         return
 
     logger.info(f"=== [IST {now_ist.strftime('%H:%M:%S')}] Executing Scheduled Job: {job_config['segment_name']} ===")
